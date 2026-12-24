@@ -3,6 +3,7 @@ package br.radixeng.controller;
 import static br.radixeng.util.GraphTestUtil.buildedGraph;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -14,7 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import br.radixeng.Application;
 
@@ -26,6 +27,9 @@ class GraphControllerTest {
 
 	@Autowired
 	private WebApplicationContext wac;
+
+	@Autowired
+	private JsonMapper jsonMapper;
 
 	private MockMvc mockMvc;
 
@@ -46,17 +50,24 @@ class GraphControllerTest {
 	void salvaGrafo() throws Exception {
 
 		mockMvc.perform(post("/graph")
-						.content(asJsonString(buildedGraph()))
+						.content(jsonMapper.writeValueAsString(buildedGraph()))
 						.contentType(MediaType.APPLICATION_JSON)
 						.accept(MediaType.APPLICATION_JSON))
 				.andExpect(status().is2xxSuccessful());
 	}
 
-	private static String asJsonString(final Object obj) {
-		try {
-			return new ObjectMapper().writeValueAsString(obj);
-		} catch (Exception e) {
-			throw new RuntimeException(e);
-		}
+	@Test
+	void documentacaoOpenApiDisponivel() throws Exception {
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.paths['/graph'].post").exists());
+	}
+
+	@Test
+	void swaggerUiDisponivel() throws Exception {
+		mockMvc.perform(get("/swagger-ui.html"))
+				.andExpect(status().is3xxRedirection());
+		mockMvc.perform(get("/swagger-ui/index.html"))
+				.andExpect(status().isOk());
 	}
 }
