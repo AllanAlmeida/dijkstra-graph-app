@@ -1,0 +1,49 @@
+name: Validate Maven Wrapper 3.4.0 on macOS and Windows
+on:
+  push:
+    branches: [validation/maven-wrapper-3.4.0-macos]
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cold Wrapper bootstrap and test
+        shell: bash
+        run: |
+          uname -m
+          java -version
+          javac -version
+          export MAVEN_USER_HOME="$(mktemp -d)"
+          ./mvnw --version
+          ./mvnw --batch-mode --no-transfer-progress clean verify
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cold Wrapper bootstrap and test
+        shell: pwsh
+        run: |
+          java -version
+          javac -version
+          $env:MAVEN_USER_HOME = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $env:MAVEN_USER_HOME | Out-Null
+          .\mvnw.cmd --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\mvnw.cmd --batch-mode --no-transfer-progress clean verify
+          exit $LASTEXITCODE
